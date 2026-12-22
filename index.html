@@ -1,0 +1,156 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>My Library</title>
+  <style>
+    /* Change these colours to get your own style */
+    :root {
+      --background: #f6f1e7;
+      --card: #fffdf8;
+      --text: #33261a;
+      --main: #7a4a21;
+      --available: #2e7d4f;
+      --borrowed: #b3432b;
+    }
+
+    body {
+      margin: 0 auto;
+      max-width: 800px;
+      padding: 30px 20px;
+      font-family: Georgia, serif;
+      background: var(--background);
+      color: var(--text);
+    }
+
+    h1 { text-align: center; color: var(--main); }
+
+    form { display: flex; gap: 10px; flex-wrap: wrap; margin-bottom: 10px; }
+
+    input {
+      flex: 1;
+      padding: 10px;
+      border: 1px solid #c9b79c;
+      border-radius: 6px;
+      font: inherit;
+    }
+
+    button {
+      padding: 10px 16px;
+      border: none;
+      border-radius: 6px;
+      background: var(--main);
+      color: white;
+      font: inherit;
+      cursor: pointer;
+    }
+
+    button:hover { opacity: 0.85; }
+
+    #message { min-height: 22px; color: var(--borrowed); }
+
+    #books {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
+      gap: 16px;
+    }
+
+    .card {
+      background: var(--card);
+      padding: 16px;
+      border-radius: 10px;
+      border-left: 6px solid var(--available);
+      box-shadow: 0 2px 6px rgba(0, 0, 0, 0.1);
+    }
+
+    .card.borrowed { border-left-color: var(--borrowed); }
+  </style>
+</head>
+<body>
+  <h1>My Library</h1>
+
+  <form id="add-form">
+    <input id="book-id" type="number" placeholder="Book ID" required>
+    <input id="book-title" type="text" placeholder="Title" required>
+    <button>Add book</button>
+  </form>
+  <p id="message"></p>
+
+  <div id="books"></div>
+
+  <script>
+    const API = "http://127.0.0.1:8000";
+    const message = document.getElementById("message");
+
+    // Sends a request and shows any error from the backend
+    async function request(path, options) {
+      message.textContent = "";
+      try {
+        const res = await fetch(API + path, options);
+        const data = await res.json();
+        if (!res.ok) {
+          message.textContent = typeof data.detail === "string" ? data.detail : "Check what you typed";
+          return null;
+        }
+        return data;
+      } catch (error) {
+        message.textContent = "Cannot reach the backend. Is it running?";
+        return null;
+      }
+    }
+
+    // Gets all books and draws one card for each
+    async function loadBooks() {
+      const books = await request("/books");
+      if (!books) return;
+
+      const container = document.getElementById("books");
+      container.innerHTML = "";
+
+      for (const book of books) {
+        const card = document.createElement("div");
+        card.className = book.isAvailable ? "card" : "card borrowed";
+
+        const title = document.createElement("h3");
+        title.textContent = book.title;
+
+        const info = document.createElement("p");
+        info.textContent = `ID ${book.bookID} · ${book.isAvailable ? "Available" : "Borrowed"}`;
+
+        const action = book.isAvailable ? "borrow" : "return";
+        const button = document.createElement("button");
+        button.textContent = book.isAvailable ? "Borrow" : "Return";
+        button.onclick = async () => {
+          const result = await request(`/books/${book.bookID}/${action}`, { method: "POST" });
+          if (result) loadBooks();
+        };
+
+        card.append(title, info, button);
+        container.appendChild(card);
+      }
+    }
+
+    // Runs when the "Add book" form is submitted
+    document.getElementById("add-form").onsubmit = async (event) => {
+      event.preventDefault();   // stops the page from reloading
+
+      const result = await request("/books", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          bookID: Number(document.getElementById("book-id").value),
+          title: document.getElementById("book-title").value
+        })
+      });
+
+      if (result) {
+        event.target.reset();
+        loadBooks();
+      }
+    };
+
+    loadBooks();
+  </script>
+</body>
+</html>
