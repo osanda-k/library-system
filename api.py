@@ -1,8 +1,10 @@
+from fastapi.middleware.cors import CORSMiddleware
 from fastapi import FastAPI, HTTPException
 from library import Library, Book
 from pydantic import BaseModel
 
 app = FastAPI()
+app.add_middleware(CORSMiddleware, allow_origins=["*"], allow_methods=["*"], allow_headers=["*"])
 lib = Library()
 lib.add_book(Book(1, "Python Basics"))
 
@@ -38,3 +40,13 @@ def borrow_book(book_id: int):
         raise HTTPException(409, "Book is already borrowed")
     book.borrowBook()                       # mark it borrowed
     return book                             # send it back
+
+@app.post("/books/{book_id}/return")
+def return_book(book_id: int):
+    book = lib.search_book(book_id)
+    if book is None:
+        raise HTTPException(404, "Book not found")
+    if book.isAvailable:                    # nobody borrowed it
+        raise HTTPException(409, "Book is not borrowed")
+    book.returnBook()
+    return book
