@@ -50,24 +50,26 @@ class Library:
         return None
 
 
-# Test
-lib = Library()
 
-b1 = Book(1, "Python Basics")
-b2 = Book(2, "Learning Git")
-
-lib.add_book(b1)
-lib.add_book(b2)
-lib.add_book(Book(1, "Another Book"))  # rejected: same ID
-
-b1.borrowBook()
-b1.borrowBook()  # not available
-b1.returnBook()
-
-lib.display_books()
-
-found = lib.search_book(2)
-if found:
-    found.displayBookDetails()
-else:
-    print("Not found")
+if __name__ == "__main__":
+    # Test
+    lib = Library()
+    
+    b1 = Book(1, "Python Basics")
+    b2 = Book(2, "Learning Git")
+    
+    lib.add_book(b1)
+    lib.add_book(b2)
+    lib.add_book(Book(1, "Another Book"))  # rejected: same ID
+    
+    b1.borrowBook()
+    b1.borrowBook()  # not available
+    b1.returnBook()
+    
+    lib.display_books()
+    
+    found = lib.search_book(2)
+    if found:
+        found.displayBookDetails()
+    else:
+        print("Not found")
